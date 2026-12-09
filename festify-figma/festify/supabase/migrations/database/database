@@ -1,0 +1,50 @@
+-- 1. Daftar tabel dan kolom di schema public
+select table_name, ordinal_position as no, column_name, data_type, is_nullable, column_default
+from information_schema.columns
+where table_schema = 'public'
+order by table_name, ordinal_position;
+
+-- 2. Primary key, foreign key, dan unique constraint
+select tc.table_name, tc.constraint_name, tc.constraint_type,
+       kcu.column_name, ccu.table_name as ref_table, ccu.column_name as ref_column
+from information_schema.table_constraints tc
+join information_schema.key_column_usage kcu
+  on tc.constraint_name = kcu.constraint_name and tc.table_schema = kcu.table_schema
+left join information_schema.constraint_column_usage ccu
+  on tc.constraint_name = ccu.constraint_name and tc.constraint_type = 'FOREIGN KEY'
+where tc.table_schema = 'public'
+  and tc.constraint_type in ('PRIMARY KEY', 'FOREIGN KEY', 'UNIQUE')
+order by tc.table_name, tc.constraint_type, tc.constraint_name;
+
+-- 3. Status RLS setiap tabel
+select c.relname as table_name, c.relrowsecurity as rls_aktif
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind = 'r'
+order by 1;
+
+-- 4. Semua policy RLS
+select tablename, policyname, cmd, roles, qual as using_expr, with_check
+from pg_policies
+where schemaname in ('public', 'storage')
+order by schemaname, tablename, policyname;
+
+-- 5. Fungsi (termasuk RPC) beserta isinya
+select p.proname as function_name,
+       pg_get_function_arguments(p.oid) as arguments,
+       p.prosecdef as security_definer,
+       pg_get_functiondef(p.oid) as definition
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+order by 1;
+
+-- 6. Trigger pada tabel public dan auth.users
+select event_object_schema as schema_name, event_object_table as table_name,
+       trigger_name, action_timing, event_manipulation, action_statement
+from information_schema.triggers
+where event_object_schema in ('public', 'auth')
+order by 1, 2, 3;
+
+-- 7. Bucket Storage (khusus Supabase)
+select id, name, public, file_size_limit, allowed_mime_types
+from storage.buckets
+order by name;
