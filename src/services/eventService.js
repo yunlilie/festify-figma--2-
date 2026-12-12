@@ -269,20 +269,20 @@ export async function getEventBySlug(slug) {
   ensureSupabase()
 
   const { data, error } = await supabase
-    .from('events')
-    .select(`
-      ${eventSelect},
-      organizer_profile:organizer_profiles(*)
-    `)
-    .eq('slug', slug)
-    .in('status', ['published', 'completed', 'cancelled'])
-    .is('archived_at', null)
-    .maybeSingle()
+  .from('events')
+  .select(`
+    ${eventSelect},
+    organizer:profiles(*)
+  `)
+  .eq('slug', slug)
+  .in('status', ['published', 'completed', 'cancelled'])
+  .is('archived_at', null)
+  .maybeSingle()
 
-  if (error) throw error
-  return normalizeEvent(data)
-}
-
+if (error) throw error
+return normalizeEvent(data)
+  }
+  
 export async function getRelatedEvents(event, limit = 4) {
   ensureSupabase()
   if (!event?.id) return []
