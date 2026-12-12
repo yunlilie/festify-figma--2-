@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -33,14 +32,13 @@ export function AuthProvider({ children }) {
 
     if (error) {
       console.error('Gagal mengambil profil:', error)
-      throw error
+      return null
     }
 
     setProfile(data)
     return data
   }, [])
 
-  // Memeriksa session saat aplikasi dibuka
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
       setLoading(false)
@@ -51,21 +49,13 @@ export function AuthProvider({ children }) {
 
     const initialize = async () => {
       const { data, error } = await supabase.auth.getSession()
-
-      if (error) {
-        console.error('Gagal mengambil session:', error)
-      }
-
+      if (error) console.error('Gagal mengambil session:', error)
       if (!mounted) return
 
       setSession(data?.session ?? null)
 
       if (data?.session?.user) {
-        try {
-          await fetchProfile(data.session.user.id)
-        } catch (err) {
-          console.error(err)
-        }
+        await fetchProfile(data.session.user.id)
       }
 
       if (mounted) setLoading(false)
@@ -73,30 +63,20 @@ export function AuthProvider({ children }) {
 
     initialize()
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, newSession) => {
-      if (!mounted) return
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (_event, currentSession) => {
+        if (!mounted) return
+        setSession(currentSession ?? null)
 
-      setSession(newSession)
+        if (currentSession?.user) {
+          await fetchProfile(currentSession.user.id)
+        } else {
+          setProfile(null)
+        }
 
-      // Profile diambil di luar callback auth agar tidak menyebabkan deadlock
-      if (event === 'SIGNED_OUT') {
-        setProfile(null)
+        if (mounted) setLoading(false)
       }
-
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        setTimeout(async () => {
-          if (!mounted || !newSession?.user) return
-
-          try {
-            await fetchProfile(newSession.user.id)
-          } catch (err) {
-            console.error(err)
-          }
-        }, 0)
-      }
-    })
+    )
 
     return () => {
       mounted = false
@@ -163,26 +143,19 @@ export function AuthProvider({ children }) {
     return data.user
   }, [fetchProfile])
 
-  
+  // LOGIN GOOGLE
   const signInWithGoogle = useCallback(async () => {
-    if (!supabase) {
-      throw new Error('Supabase belum dikonfigurasi.')
-    }
+    if (!supabase) throw new Error('Supabase belum dikonfigurasi.')
 
-    const redirectUrl = `${window.location.origin}/`
-
-    const { data, error } = await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: redirectUrl,
+        redirectTo: import.meta.env.VITE_SITE_URL || window.location.origin,
       },
     })
 
     if (error) throw error
-
-    return data
   }, [])
-
 
   // RESET PASSWORD
   const sendPasswordReset = useCallback(async (email) => {
@@ -233,14 +206,25 @@ export function AuthProvider({ children }) {
     return fetchProfile(session.user.id)
   }, [session, fetchProfile])
 
-  const user = session?.user
-    ? {
-        id: session.user.id,
-        email: session.user.email,
-        user_metadata: session.user.user_metadata,
-      }
-    : null
+  const user = useMemo(() => {
+    if (!session?.user) return null
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      fullName:
+        profile?.full_name ||
+        session.user.user_metadata?.full_name ||
+        session.user.user_metadata?.name ||
+        session.user.email?.split('@')[0],
+      avatarUrl:
+        profile?.avatar_url ||
+        session.user.user_metadata?.avatar_url ||
+        session.user.user_metadata?.picture ||
+        null,
+    }
+  }, [session, profile])
 
+  // Jika sudah login (session.user ada) tapi profil di DB belum ada, default ke 'user' (bukan 'guest')
   const role = session?.user ? (profile?.role || 'user') : 'guest'
 
   const value = useMemo(() => ({
