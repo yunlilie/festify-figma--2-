@@ -61,16 +61,34 @@ export async function uploadFile(file, { kind = 'image' } = {}) {
   }
 }
 
+
 export async function uploadAvatar(userId, file) {
   ensureSupabase()
 
-  if (!userId || !file) {
-    throw new Error('User ID dan file wajib diisi.')
+  if (!file) {
+    throw new Error('File wajib dipilih.')
   }
 
   checkFile(file, 'image')
 
-  const path = `${userId}/${Date.now()}.${getExtension(file)}`
+  // Pastikan pengguna benar-benar memiliki sesi aktif
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
+
+  if (userError) throw userError
+
+  if (!user) {
+    throw new Error('Sesi login tidak ditemukan. Silakan login kembali.')
+  }
+
+  // Pastikan ID yang dikirim sesuai dengan pengguna aktif
+  if (user.id !== userId) {
+    throw new Error('User ID tidak sesuai dengan akun yang sedang login.')
+  }
+
+  const path = `${user.id}/${Date.now()}.${getExtension(file)}`
 
   const { data, error } = await supabase.storage
     .from(AVATAR_BUCKET)
@@ -90,6 +108,7 @@ export async function uploadAvatar(userId, file) {
     url: publicData.publicUrl,
   }
 }
+
 
 export async function uploadEventMedia(userId, eventId, file) {
   ensureSupabase()
