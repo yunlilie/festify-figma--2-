@@ -5,6 +5,12 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 export const isSupabaseConfigured = Boolean(url && anonKey)
 
+console.log('[Festify Supabase Check]', {
+  hasUrl: Boolean(url),
+  hasAnonKey: Boolean(anonKey),
+  isConfigured: Boolean(url && anonKey),
+})
+
 export const supabase = isSupabaseConfigured
   ? createClient(url, anonKey, {
       auth: {
