@@ -130,7 +130,7 @@ export default function EventFormPage() {
       setDirty(false)
       toast.success(status === 'published' ? 'Event diterbitkan dan tampil di katalog.' : 'Perubahan disimpan.')
       navigate('/organizer/events', { replace: true })
-    } catch (e) {
+   } catch (e) {
   console.error('[FESTIFY SAVE EVENT ERROR]', {
     message: e?.message,
     code: e?.code,
@@ -140,11 +140,9 @@ export default function EventFormPage() {
   })
 
   setFormError(friendlyError(e))
+} finally {
+  setSaving('')
 }
-    } finally {
-      setSaving('')
-    }
-  }
 
   if (existing.loading || cats.loading || regions.loading) return <Spinner />
   if (existing.error) return <ErrorState message={existing.error} onRetry={existing.reload} />
@@ -209,4 +207,4 @@ export default function EventFormPage() {
       />
     </>
   )
-}
+}}
