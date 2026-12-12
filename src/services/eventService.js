@@ -414,32 +414,6 @@ async function generateUniqueSlug(title, excludeId = null) {
   }
 }
 
-async function generateUniqueSlug(title, excludeId = null) {
-  const baseSlug = slugify(title) || 'event'
-  let candidate = baseSlug
-  let counter = 2
-
-  while (true) {
-    let query = supabase
-      .from('events')
-      .select('id')
-      .eq('slug', candidate)
-      .limit(1)
-
-    if (excludeId) {
-      query = query.neq('id', excludeId)
-    }
-
-    const { data, error } = await query
-
-    if (error) throw error
-    if (!data?.length) return candidate
-
-    candidate = `${baseSlug}-${counter}`
-    counter++
-  }
-}
-
 export async function saveEvent(organizerId, input) {
   await ensureUser(organizerId)
 
