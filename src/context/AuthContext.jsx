@@ -63,21 +63,30 @@ export function AuthProvider({ children }) {
 
     initialize()
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, currentSession) => {
+   const { data: { subscription } } = supabase.auth.onAuthStateChange(
+  (_event, currentSession) => {
+    if (!mounted) return
+
+    setSession(currentSession ?? null)
+
+    if (currentSession?.user) {
+      setLoading(true)
+
+      setTimeout(async () => {
         if (!mounted) return
-        setSession(currentSession ?? null)
 
-        if (currentSession?.user) {
+        try {
           await fetchProfile(currentSession.user.id)
-        } else {
-          setProfile(null)
+        } finally {
+          if (mounted) setLoading(false)
         }
-
-        if (mounted) setLoading(false)
-      }
-    )
-
+      }, 0)
+    } else {
+      setProfile(null)
+      setLoading(false)
+    }
+  }
+)
     return () => {
       mounted = false
       subscription.unsubscribe()
