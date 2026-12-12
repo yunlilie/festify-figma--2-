@@ -89,24 +89,39 @@ export default function Navbar() {
   <button type="button" className="nav__icon-btn nav__burger" aria-label={drawer ? 'Tutup menu' : 'Buka menu'} aria-expanded={drawer} onClick={() => setDrawer((d) => !d)}>
     {drawer ? <X /> : <Menu />}
   </button>
-</div>
-      {drawer && (
+</div>      {drawer && (
         <div className="nav__drawer">
           <div className="container stack">
             <form role="search" onSubmit={search}>
               <div className="input-icon">
                 <Search aria-hidden="true" />
-                <input className="input" type="search" placeholder="Cari event…" aria-label="Cari event" value={q} onChange={(e) => setQ(e.target.value)} />
+                <input
+                  className="input"
+                  type="search"
+                  placeholder="Cari event…"
+                  aria-label="Cari event"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
               </div>
             </form>
+
             <nav aria-label="Navigasi seluler">
               {LINKS.map((l) => (
-                <NavLink key={l.to} to={l.to} end={l.end} className="nav__link">{l.label}</NavLink>
+                <NavLink
+                  key={l.to}
+                  to={l.to}
+                  end={l.end}
+                  className="nav__link"
+                >
+                  {l.label}
+                </NavLink>
               ))}
             </nav>
           </div>
         </div>
       )}
+      </div>
     </header>
   )
 }

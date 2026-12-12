@@ -163,20 +163,26 @@ export function AuthProvider({ children }) {
     return data.user
   }, [fetchProfile])
 
-  // LOGIN GOOGLE
-  // LOGIN GOOGLE (baris ~143)
+  
   const signInWithGoogle = useCallback(async () => {
-    if (!supabase) throw new Error('Supabase belum dikonfigurasi.')
+    if (!supabase) {
+      throw new Error('Supabase belum dikonfigurasi.')
+    }
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const redirectUrl = `${window.location.origin}/`
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: redirectUrl,
       },
     })
 
     if (error) throw error
+
+    return data
   }, [])
+
 
   // RESET PASSWORD
   const sendPasswordReset = useCallback(async (email) => {
