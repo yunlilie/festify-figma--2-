@@ -443,14 +443,16 @@ async function generateUniqueSlug(title, excludeId = null) {
 export async function saveEvent(organizerId, input) {
   await ensureUser(organizerId)
 
-  if (!input.title?.trim()) throw new Error('Judul event wajib diisi.')
+  if (!input.title?.trim()) {
+  throw new Error('Judul event wajib diisi.')
+}
 
-  const slug = await generateUniqueSlug(
+const slug = await generateUniqueSlug(
   input.slug || input.title,
   input.id || null
+)
 
-  )
-  const { schedules = [], performers = [], media = [], ...fields } = input
+const { schedules = [], performers = [], media = [], ...fields } = input
 
   const payload = {
     ...fields,
