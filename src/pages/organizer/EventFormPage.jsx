@@ -131,7 +131,16 @@ export default function EventFormPage() {
       toast.success(status === 'published' ? 'Event diterbitkan dan tampil di katalog.' : 'Perubahan disimpan.')
       navigate('/organizer/events', { replace: true })
     } catch (e) {
-      setFormError(friendlyError(e))
+  console.error('[FESTIFY SAVE EVENT ERROR]', {
+    message: e?.message,
+    code: e?.code,
+    details: e?.details,
+    hint: e?.hint,
+    name: e?.name,
+  })
+
+  setFormError(friendlyError(e))
+}
     } finally {
       setSaving('')
     }
