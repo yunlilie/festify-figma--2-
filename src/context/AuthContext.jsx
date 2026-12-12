@@ -40,69 +40,62 @@ export function AuthProvider({ children }) {
     return data
   }, [])
 
-  // Memeriksa session saat aplikasi dibuka
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
-      setLoading(false)
-      return
+useEffect(() => {
+  if (!isSupabaseConfigured || !supabase) {
+    setLoading(false);
+    return;
+  }
+
+  let mounted = true;
+
+  const initialize = async () => {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) console.error('Gagal mengambil session:', error);
+    if (!mounted) return;
+
+    setSession(data?.session ?? null);
+
+    if (data?.session?.user) {
+      try {
+        await fetchProfile(data.session.user.id);
+      } catch (err) {
+        console.error(err);
+      }
     }
 
-    let mounted = true
+    if (mounted) setLoading(false);
+  };
 
-    const initialize = async () => {
-      const { data, error } = await supabase.auth.getSession()
+  initialize();
 
-      if (error) {
-        console.error('Gagal mengambil session:', error)
-      }
+  // Bagian ini wajib ada untuk menangkap hasil redirect login Google:
+  const { data: { subscription } } = supabase.auth.onAuthStateChange(
+    async (_event, currentSession) => {
+      if (!mounted) return;
+      setSession(currentSession ?? null);
 
-      if (!mounted) return
-
-      setSession(data?.session ?? null)
-
-      if (data?.session?.user) {
+      if (currentSession?.user) {
         try {
-          await fetchProfile(data.session.user.id)
+          await fetchProfile(currentSession.user.id);
         } catch (err) {
-          console.error(err)
+          console.error(err);
         }
       }
-
-      if (mounted) setLoading(false)
+      setLoading(false);
     }
+  );
 
-    initialize()
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, newSession) => {
-      if (!mounted) return
-
-      setSession(newSession)
-
-      // Profile diambil di luar callback auth agar tidak menyebabkan deadlock
-      if (event === 'SIGNED_OUT') {
-        setProfile(null)
-      }
-
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        setTimeout(async () => {
-          if (!mounted || !newSession?.user) return
-
-          try {
-            await fetchProfile(newSession.user.id)
-          } catch (err) {
-            console.error(err)
-          }
-        }, 0)
-      }
-    })
+  return () => {
+    mounted = false;
+    subscription.unsubscribe();
+  };
+}, []);
 
     return () => {
       mounted = false
       subscription.unsubscribe()
     }
-  }, [fetchProfile])
+  } [fetchProfile]
 
   // REGISTER
   const signUp = useCallback(async ({
@@ -268,7 +261,7 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
+
 
 export const useAuth = () => {
   const context = useContext(AuthContext)
