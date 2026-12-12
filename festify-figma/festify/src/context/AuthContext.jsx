@@ -164,13 +164,14 @@ export function AuthProvider({ children }) {
   }, [fetchProfile])
 
   // LOGIN GOOGLE
+  // LOGIN GOOGLE (baris ~143)
   const signInWithGoogle = useCallback(async () => {
     if (!supabase) throw new Error('Supabase belum dikonfigurasi.')
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin,
+        redirectTo: `${window.location.origin}/auth/callback`,
       },
     })
 
@@ -230,10 +231,11 @@ export function AuthProvider({ children }) {
     ? {
         id: session.user.id,
         email: session.user.email,
+        user_metadata: session.user.user_metadata,
       }
     : null
 
-  const role = profile?.role || 'guest'
+  const role = session?.user ? (profile?.role || 'user') : 'guest'
 
   const value = useMemo(() => ({
     user,
