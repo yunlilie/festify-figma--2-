@@ -270,10 +270,7 @@ export async function getEventBySlug(slug) {
 
   const { data, error } = await supabase
   .from('events')
-  .select(`
-    ${eventSelect},
-    organizer:profiles(*)
-  `)
+  .select(eventSelect)
   .eq('slug', slug)
   .in('status', ['published', 'completed', 'cancelled'])
   .is('archived_at', null)

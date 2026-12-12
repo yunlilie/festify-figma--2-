@@ -54,7 +54,7 @@ export async function listUsers({ q = '', role = '' } = {}) {
     .from('profiles')
     .select(`
       *,
-      organizer:organizer_profiles(*)
+      organizer:organizer_profiles!organizer_profiles_user_id_fkey(*)
     `)
 
   if (role) query = query.eq('role', role)
@@ -116,7 +116,7 @@ export async function listOrganizers({ q = '' } = {}) {
     .from('profiles')
     .select(`
       *,
-      organizer:organizer_profiles(*)
+      organizer:organizer_profiles!organizer_profiles_user_id_fkey(*)
     `)
     .eq('role', 'organizer')
     .order('created_at', { ascending: false })
