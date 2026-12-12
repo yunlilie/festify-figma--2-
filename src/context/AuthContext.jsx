@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -33,69 +32,57 @@ export function AuthProvider({ children }) {
 
     if (error) {
       console.error('Gagal mengambil profil:', error)
-      throw error
+      return null
     }
 
     setProfile(data)
     return data
   }, [])
 
-useEffect(() => {
-  if (!isSupabaseConfigured || !supabase) {
-    setLoading(false);
-    return;
-  }
-
-  let mounted = true;
-
-  const initialize = async () => {
-    const { data, error } = await supabase.auth.getSession();
-    if (error) console.error('Gagal mengambil session:', error);
-    if (!mounted) return;
-
-    setSession(data?.session ?? null);
-
-    if (data?.session?.user) {
-      try {
-        await fetchProfile(data.session.user.id);
-      } catch (err) {
-        console.error(err);
-      }
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setLoading(false)
+      return
     }
 
-    if (mounted) setLoading(false);
-  };
+    let mounted = true
 
-  initialize();
+    const initialize = async () => {
+      const { data, error } = await supabase.auth.getSession()
+      if (error) console.error('Gagal mengambil session:', error)
+      if (!mounted) return
 
-  // Bagian ini wajib ada untuk menangkap hasil redirect login Google:
-  const { data: { subscription } } = supabase.auth.onAuthStateChange(
-    async (_event, currentSession) => {
-      if (!mounted) return;
-      setSession(currentSession ?? null);
+      setSession(data?.session ?? null)
 
-      if (currentSession?.user) {
-        try {
-          await fetchProfile(currentSession.user.id);
-        } catch (err) {
-          console.error(err);
+      if (data?.session?.user) {
+        await fetchProfile(data.session.user.id)
+      }
+
+      if (mounted) setLoading(false)
+    }
+
+    initialize()
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (_event, currentSession) => {
+        if (!mounted) return
+        setSession(currentSession ?? null)
+
+        if (currentSession?.user) {
+          await fetchProfile(currentSession.user.id)
+        } else {
+          setProfile(null)
         }
-      }
-      setLoading(false);
-    }
-  );
 
-  return () => {
-    mounted = false;
-    subscription.unsubscribe();
-  };
-}, []);
+        if (mounted) setLoading(false)
+      }
+    )
 
     return () => {
       mounted = false
       subscription.unsubscribe()
     }
-  } [fetchProfile]
+  }, [fetchProfile])
 
   // REGISTER
   const signUp = useCallback(async ({
@@ -219,14 +206,26 @@ useEffect(() => {
     return fetchProfile(session.user.id)
   }, [session, fetchProfile])
 
-  const user = session?.user
-    ? {
-        id: session.user.id,
-        email: session.user.email,
-      }
-    : null
+  const user = useMemo(() => {
+    if (!session?.user) return null
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      fullName:
+        profile?.full_name ||
+        session.user.user_metadata?.full_name ||
+        session.user.user_metadata?.name ||
+        session.user.email?.split('@')[0],
+      avatarUrl:
+        profile?.avatar_url ||
+        session.user.user_metadata?.avatar_url ||
+        session.user.user_metadata?.picture ||
+        null,
+    }
+  }, [session, profile])
 
-  const role = profile?.role || 'guest'
+  // Jika sudah login (session.user ada) tapi profil di DB belum ada, default ke 'user' (bukan 'guest')
+  const role = session?.user ? (profile?.role || 'user') : 'guest'
 
   const value = useMemo(() => ({
     user,
@@ -261,7 +260,7 @@ useEffect(() => {
       {children}
     </AuthContext.Provider>
   )
-
+}
 
 export const useAuth = () => {
   const context = useContext(AuthContext)
