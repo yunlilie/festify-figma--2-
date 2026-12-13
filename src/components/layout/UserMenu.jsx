@@ -124,10 +124,7 @@ export default function UserMenu() {
           {item('/profile', User, 'Profil saya')}
           {item('/favorites', Heart, 'Event favorit')}
           {item('/notifications', Bell, 'Notifikasi')}
-
-          {role === 'user' &&
-            item('/become-organizer', Megaphone, 'Jadi organizer')}
-
+          
           <button
             type="button"
             className="menu__item"
