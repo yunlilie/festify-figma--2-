@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Camera, LogOut, Trash2, KeyRound } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
@@ -22,11 +22,27 @@ export default function ProfilePage() {
   const toast = useToast()
   const navigate = useNavigate()
   const fileRef = useRef(null)
-  const [name, setName] = useState(profile.full_name)
-  const [avatar, setAvatar] = useState(profile.avatar_url)
+
+  const [name, setName] = useState('')
+  const [avatar, setAvatar] = useState(null)
   const [pendingFile, setPendingFile] = useState(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!profile) return
+
+    setName(profile.full_name ?? '')
+    setAvatar(profile.avatar_url ?? null)
+  }, [profile])
+
+  if (!profile) {
+    return (
+      <div className="container" style={{ maxWidth: 960 }}>
+        <p>Memuat profil...</p>
+      </div>
+    )
+  }
 
   const pick = (e) => {
     const f = e.target.files?.[0]
