@@ -143,7 +143,7 @@ export default function EventFormPage() {
 } finally {
   setSaving('')
 }
-
+  }
   if (existing.loading || cats.loading || regions.loading) return <Spinner />
   if (existing.error) return <ErrorState message={existing.error} onRetry={existing.reload} />
   if (isEdit && !existing.data) return <EmptyState title="Event tidak ditemukan" description="Event ini tidak ada atau bukan milik akunmu." action={<Button to="/organizer/events">Kembali</Button>} />
@@ -207,4 +207,4 @@ export default function EventFormPage() {
       />
     </>
   )
-}}
+}
