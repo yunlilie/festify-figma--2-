@@ -514,13 +514,41 @@ const { schedules = [], performers = [], media = [], ...fields } = input
   }
 }
 
+
 export async function listMyEvents(organizerId, { status = '', q = '' } = {}) {
-  await ensureUser(organizerId)
+  ensureSupabase()
+
+  if (organizerId) {
+    await ensureUser(organizerId)
+  } else {
+    // Jika ownerId null, hanya Admin yang boleh melihat semua event.
+    const { data: { user }, error: authError } =
+      await supabase.auth.getUser()
+
+    if (authError) throw authError
+    if (!user) throw new Error('Silakan login terlebih dahulu.')
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    if (profileError) throw profileError
+    if (profile.role !== 'admin') {
+      throw new Error('Akses admin diperlukan.')
+    }
+  }
 
   let query = supabase
     .from('events')
     .select(eventSelect)
-    .eq('organizer_id', organizerId)
+
+  // Organizer hanya melihat event miliknya.
+  // Admin dapat melihat semua event.
+  if (organizerId) {
+    query = query.eq('organizer_id', organizerId)
+  }
 
   if (status === 'archived') {
     query = query.not('archived_at', 'is', null)
@@ -529,13 +557,20 @@ export async function listMyEvents(organizerId, { status = '', q = '' } = {}) {
     if (status) query = query.eq('status', status)
   }
 
-  if (q.trim()) query = query.ilike('title', `%${q.trim()}%`)
+  if (q.trim()) {
+    query = query.ilike('title', `%${q.trim()}%`)
+  }
 
-  const { data, error } = await query.order('updated_at', { ascending: false })
+  const { data, error } = await query.order(
+    'updated_at',
+    { ascending: false }
+  )
+
   if (error) throw error
 
   return (data || []).map(normalizeEvent)
 }
+
 
 export async function getEventForEdit(id, organizerId) {
   await ensureUser(organizerId)
