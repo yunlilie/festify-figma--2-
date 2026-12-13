@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, EyeOff, Eye, Trash2, ShieldCheck } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
@@ -25,6 +25,37 @@ export default function ReviewModerationPage() {
   const list = useAsync(() => listAllReviews({ status, q: dq }), [status, dq])
   const [del, setDel] = useState(null)
   const [busy, setBusy] = useState(false)
+
+  const [flaggedWords, setFlaggedWords] = useState({})
+
+useEffect(() => {
+  let active = true
+
+  const checkWords = async () => {
+    try {
+      const results = await Promise.all(
+        (list.data || []).map(async (review) => ({
+          id: review.id,
+          word: await findBlockedWord(review.comment),
+        }))
+      )
+
+      if (active) {
+        setFlaggedWords(
+          Object.fromEntries(results.map(({ id, word }) => [id, word]))
+        )
+      }
+    } catch (error) {
+      console.error('Gagal memeriksa kata terlarang:', error)
+    }
+  }
+
+  checkWords()
+
+  return () => {
+    active = false
+  }
+}, [list.data])
 
   const toggle = async (r) => {
     try {
@@ -72,7 +103,7 @@ export default function ReviewModerationPage() {
             <EmptyState compact icon={ShieldCheck} title="Tidak ada ulasan" description="Tidak ada ulasan di kategori ini." />
           ) : (
             list.data.map((r) => {
-              const flagged = findBlockedWord(r.comment)
+              const flagged = flaggedWords[r.id]
               return (
                 <article key={r.id} className="review">
                   <div className="review__head">
