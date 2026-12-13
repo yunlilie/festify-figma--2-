@@ -52,7 +52,31 @@ export default function StepProgram({ v, patch, errors }) {
             <strong>Rundown <span style={{ color: 'var(--accent)' }}>*</span></strong>
             <p className="text-xs text-muted">Atur urutan dengan tombol panah. Waktu dalam WIB.</p>
           </div>
-          <Button variant="secondary" size="sm" onClick={() => patch({ schedules: [...sched, { title: '', description: '', start_time: v.start_date, end_time: v.start_date, speaker: '', location: '' }] })}><Plus /> Tambah rundown</Button>
+          <Button
+  variant="secondary"
+  size="sm"
+  onClick={() => {
+    const start = v.start_date || new Date().toISOString()
+    const startDate = new Date(start)
+    const end = new Date(startDate.getTime() + 60 * 60 * 1000)
+
+    patch({
+      schedules: [
+        ...sched,
+        {
+          title: '',
+          description: '',
+          start_time: start,
+          end_time: end.toISOString(),
+          speaker: '',
+          location: '',
+        },
+      ],
+    })
+  }}
+>
+  <Plus /> Tambah rundown
+</Button>
         </div>
         {errors.schedules && <span className="field__error">{errors.schedules}</span>}
         {sched.map((s, i) => (
